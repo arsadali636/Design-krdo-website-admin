@@ -1,0 +1,108 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { webApi, WebApiError } from "@/lib/api-client";
+import { useWebAuth } from "@/lib/auth-context";
+
+const loginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+type LoginValues = z.infer<typeof loginSchema>;
+
+export function LoginForm({ redirectTo = "/account" }: { redirectTo?: string }) {
+  const router = useRouter();
+  const { setSessionUser } = useWebAuth();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    mode: "onBlur",
+  });
+
+  const onSubmit = async (values: LoginValues) => {
+    setServerError(null);
+    try {
+      const user = await webApi.auth.login(values);
+      setSessionUser(user);
+      router.push(redirectTo);
+    } catch (err) {
+      setServerError(
+        err instanceof WebApiError ? err.message : "Unable to sign in right now.",
+      );
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      {serverError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {serverError}
+        </div>
+      )}
+
+      <div>
+        <label htmlFor="login-email" className="block text-sm font-medium text-stone-700">
+          Email Address *
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...register("email")}
+          aria-invalid={Boolean(errors.email)}
+          className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 text-base"
+        />
+        {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>}
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between">
+          <label htmlFor="login-password" className="block text-sm font-medium text-stone-700">
+            Password *
+          </label>
+          <Link href="/forgot-password" className="text-xs text-stone-600 hover:text-stone-900">
+            Forgot password?
+          </Link>
+        </div>
+        <input
+          id="login-password"
+          type="password"
+          autoComplete="current-password"
+          {...register("password")}
+          aria-invalid={Boolean(errors.password)}
+          className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 text-base"
+        />
+        {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>}
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-60"
+      >
+        {isSubmitting ? "Signing in…" : "Sign In"}
+      </button>
+
+      <p className="text-center text-sm text-stone-600">
+        New to DesignKardo?{" "}
+        <Link href="/register" className="font-medium text-stone-900 underline">
+          Create an account
+        </Link>
+      </p>
+    </form>
+  );
+}

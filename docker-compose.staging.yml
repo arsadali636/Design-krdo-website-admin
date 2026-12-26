@@ -1,0 +1,149 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: designkardo-staging-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${STAGING_POSTGRES_USER:-designkardo_staging}
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:-designkardo_staging_pw}
+      POSTGRES_DB: ${STAGING_POSTGRES_DB:-designkardo_staging}
+    ports:
+      - "5433:5432"
+    volumes:
+      - staging_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${STAGING_POSTGRES_USER:-designkardo_staging} -d ${STAGING_POSTGRES_DB:-designkardo_staging}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: designkardo-staging-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - staging_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: designkardo-staging-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_ACCESS_KEY:-minioadmin_dev_password}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - staging_miniodata:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: designkardo-staging-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+      API_PORT: 4000
+      WEB_ORIGIN: http://localhost:3000
+      ADMIN_ORIGIN: http://localhost:3001
+      API_ORIGIN: http://localhost:4000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
+      AUTH_COOKIE_NAME: dk_session
+      AUTH_COOKIE_DOMAIN: ""
+      AUTH_COOKIE_SECURE: "false"
+      AUTH_COOKIE_SAME_SITE: lax
+      CSRF_COOKIE_NAME: dk_csrf
+      SESSION_SECRET: staging-only-session-secret-32-chars-min!!
+      DATABASE_URL: postgresql://${STAGING_POSTGRES_USER:-designkardo_staging}:${STAGING_POSTGRES_PASSWORD:-designkardo_staging_pw}@postgres:5432/${STAGING_POSTGRES_DB:-designkardo_staging}?schema=public
+      REDIS_URL: redis://redis:6379
+      STORAGE_PROVIDER: s3
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_REGION: auto
+      STORAGE_FORCE_PATH_STYLE: "true"
+      STORAGE_PUBLIC_BUCKET: designkardo-public
+      STORAGE_PRIVATE_BUCKET: designkardo-private
+      STORAGE_PUBLIC_CDN_URL: http://localhost:9000/designkardo-public
+      STORAGE_ACCESS_KEY_ID: minioadmin
+      STORAGE_SECRET_ACCESS_KEY: minioadmin_dev_password
+      STORAGE_SIGNED_URL_TTL_SECONDS: 60
+      ENABLE_DEV_ENTITLEMENT_BYPASS: "true"
+    ports:
+      - "4000:4000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    container_name: designkardo-staging-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${STAGING_POSTGRES_USER:-designkardo_staging}:${STAGING_POSTGRES_PASSWORD:-designkardo_staging_pw}@postgres:5432/${STAGING_POSTGRES_DB:-designkardo_staging}?schema=public
+      REDIS_URL: redis://redis:6379
+      STORAGE_PROVIDER: s3
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_REGION: auto
+      STORAGE_FORCE_PATH_STYLE: "true"
+      STORAGE_PUBLIC_BUCKET: designkardo-public
+      STORAGE_PRIVATE_BUCKET: designkardo-private
+      STORAGE_PUBLIC_CDN_URL: http://localhost:9000/designkardo-public
+      STORAGE_ACCESS_KEY_ID: minioadmin
+      STORAGE_SECRET_ACCESS_KEY: minioadmin_dev_password
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+        NEXT_PUBLIC_WEB_URL: http://localhost:3000
+    container_name: designkardo-staging-web
+    depends_on:
+      - api
+    environment:
+      INTERNAL_API_URL: http://api:4000/api/v1
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      NEXT_PUBLIC_WEB_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+
+  admin:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.admin
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    container_name: designkardo-staging-admin
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    ports:
+      - "3001:3001"
+
+volumes:
+  staging_pgdata:
+  staging_redisdata:
+  staging_miniodata:

@@ -1,0 +1,3 @@
+export const STORAGE_PROVIDER = Symbol("STORAGE_PROVIDER");
+export const S3_CLIENT_TOKEN = Symbol("S3_CLIENT_TOKEN");
+export const MAX_PRESIGNED_TTL_SECONDS = 300;
