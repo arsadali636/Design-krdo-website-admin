@@ -19,7 +19,7 @@ export function ProductGallery({
 
   return (
     <div className="space-y-3">
-      <div className="flex min-h-[320px] w-full items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
+      <div className="flex min-h-[320px] w-full items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-white">
         {activeUrl ? (
           <img
             src={activeUrl}

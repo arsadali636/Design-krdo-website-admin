@@ -8,7 +8,7 @@ export function ProductCard({ product }: { product: PublicProductSummaryDto }) {
     <article className="group flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white transition hover:border-stone-400">
       <Link
         href={`/house-plans/${product.slug}`}
-        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-stone-100"
+        className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-white"
       >
         {product.primaryElevationUrl ? (
           <img
