@@ -19,15 +19,15 @@ export function ProductGallery({
 
   return (
     <div className="space-y-3">
-      <div className="aspect-[16/10] overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
+      <div className="flex min-h-[320px] w-full items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
         {activeUrl ? (
           <img
             src={activeUrl}
             alt={`${title} — Architectural 3D Exterior Elevation`}
-            className="h-full w-full object-cover"
+            className="max-h-[680px] w-full object-contain"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-stone-500">
+          <div className="flex h-80 items-center justify-center text-sm text-stone-500">
             3D Elevation preview unavailable
           </div>
         )}
@@ -43,7 +43,7 @@ export function ProductGallery({
                 key={img.id}
                 type="button"
                 onClick={() => setActiveUrl(url)}
-                className={`aspect-[4/3] overflow-hidden rounded border transition ${
+                className={`aspect-[4/3] overflow-hidden rounded border bg-stone-100 transition ${
                   isSelected
                     ? "border-stone-900 ring-2 ring-stone-900/20"
                     : "border-stone-200 opacity-80 hover:opacity-100"
@@ -53,7 +53,7 @@ export function ProductGallery({
                   src={url}
                   alt={img.title}
                   loading="lazy"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               </button>
             );

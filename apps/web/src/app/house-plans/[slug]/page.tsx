@@ -142,7 +142,7 @@ export default async function ProductDetailPage({
 
       {/* A. Product Hero Section */}
       <div className="grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <ProductGallery
             title={product.title}
             primaryElevationUrl={product.primaryElevationUrl}
@@ -150,7 +150,7 @@ export default async function ProductDetailPage({
           />
         </div>
 
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 space-y-6 lg:col-span-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               {product.category && (
@@ -262,7 +262,7 @@ export default async function ProductDetailPage({
 
       {/* B. Product Information & Design Overview */}
       <section className="mt-14 grid gap-8 border-t border-stone-200 pt-10 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <h2 className="text-xl font-semibold text-stone-900">
             Architectural Overview
           </h2>

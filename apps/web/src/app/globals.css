@@ -7,7 +7,7 @@
     color-scheme: light;
   }
   body {
-    @apply bg-stone-50 text-stone-900 antialiased;
+    @apply overflow-x-hidden bg-stone-50 text-stone-900 antialiased;
   }
   input:focus-visible,
   select:focus-visible,
