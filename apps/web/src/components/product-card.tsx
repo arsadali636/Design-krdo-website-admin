@@ -8,14 +8,14 @@ export function ProductCard({ product }: { product: PublicProductSummaryDto }) {
     <article className="group flex flex-col overflow-hidden rounded-lg border border-stone-200 bg-white transition hover:border-stone-400">
       <Link
         href={`/house-plans/${product.slug}`}
-        className="relative aspect-[16/10] overflow-hidden bg-stone-100"
+        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-stone-100"
       >
         {product.primaryElevationUrl ? (
           <img
             src={product.primaryElevationUrl}
             alt={`${product.title} 3D Exterior Elevation`}
             loading="lazy"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+            className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-stone-500">
