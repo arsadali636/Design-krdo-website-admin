@@ -20,6 +20,7 @@ import {
   Public,
   SkipCsrfToken,
 } from "./decorators/auth.decorators";
+import { RateLimitBucket } from "../security/rate-limit.decorators";
 import {
   ForgotPasswordDto,
   LoginDto,
@@ -70,6 +71,7 @@ export class AuthController {
 
   @Public()
   @SkipCsrfToken()
+  @RateLimitBucket("auth")
   @Post("register")
   @ApiOperation({ summary: "Register a new CUSTOMER account" })
   @ApiResponse({ status: 201, description: "Customer registered and session cookie set" })
@@ -96,6 +98,7 @@ export class AuthController {
 
   @Public()
   @SkipCsrfToken()
+  @RateLimitBucket("auth")
   @Post("login")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Authenticate customer or admin and set HttpOnly session cookie" })
@@ -139,6 +142,7 @@ export class AuthController {
     return { success: true };
   }
 
+  @RateLimitBucket("sensitive")
   @Post("logout-all")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Revoke all active sessions for the current user" })
@@ -169,6 +173,7 @@ export class AuthController {
 
   @Public()
   @SkipCsrfToken()
+  @RateLimitBucket("auth")
   @Post("forgot-password")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Initiate password reset flow" })
@@ -181,6 +186,7 @@ export class AuthController {
 
   @Public()
   @SkipCsrfToken()
+  @RateLimitBucket("auth")
   @Post("reset-password")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Complete password reset with single-use token" })

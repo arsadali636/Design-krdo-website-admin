@@ -98,6 +98,56 @@ export const envSchema = z
       .min(10)
       .max(3600)
       .default(120),
+
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
+    RATE_LIMIT_GLOBAL_TTL_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(3600000)
+      .default(60000),
+    RATE_LIMIT_GLOBAL_LIMIT: z.coerce
+      .number()
+      .int()
+      .min(10)
+      .max(10000)
+      .default(120),
+    RATE_LIMIT_AUTH_TTL_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(3600000)
+      .default(60000),
+    RATE_LIMIT_AUTH_LIMIT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(15),
+    RATE_LIMIT_PAYMENT_TTL_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(3600000)
+      .default(60000),
+    RATE_LIMIT_PAYMENT_LIMIT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(20),
+    RATE_LIMIT_SENSITIVE_TTL_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(3600000)
+      .default(60000),
+    RATE_LIMIT_SENSITIVE_LIMIT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(30),
   })
   .superRefine((data, ctx) => {
     const razorpayKeys = [

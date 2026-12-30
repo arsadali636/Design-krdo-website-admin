@@ -5,15 +5,16 @@
 @layer base {
   html {
     color-scheme: light;
+    scroll-behavior: smooth;
   }
   body {
-    @apply overflow-x-hidden bg-stone-50 text-stone-900 antialiased;
+    @apply overflow-x-hidden bg-[#F7F8F5] text-[#202622] antialiased;
   }
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
   button:focus-visible,
   a:focus-visible {
-    @apply outline-2 outline-offset-2 outline-stone-900;
+    @apply outline-2 outline-offset-2 outline-[#153C32];
   }
 }

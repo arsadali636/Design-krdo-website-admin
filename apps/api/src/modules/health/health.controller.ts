@@ -15,10 +15,12 @@ import type { AppEnv } from "@designkardo/validation";
 import { Response } from "express";
 import Redis from "ioredis";
 import { PrismaService } from "../prisma/prisma.module";
+import { SkipThrottle } from "@nestjs/throttler";
 import { Public } from "../auth/decorators/auth.decorators";
 
 @ApiTags("health")
 @Public()
+@SkipThrottle()
 @Controller()
 export class HealthController {
   constructor(

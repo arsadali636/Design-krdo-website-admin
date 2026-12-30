@@ -1,6 +1,11 @@
 import { Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { APP_GUARD } from "@nestjs/core";
+import { ThrottlerModule } from "@nestjs/throttler";
+import type { AppEnv } from "@designkardo/validation";
 import { validateApiEnv } from "./config/env.config";
+import { ApiThrottlerGuard } from "./modules/security/api-throttler.guard";
+import { RedisThrottlerStorage } from "./modules/security/redis-throttler.storage";
 import { AssetsModule } from "./modules/assets/assets.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
@@ -21,6 +26,19 @@ import { TestAccessModule } from "./modules/test-access/test-access.module";
       isGlobal: true,
       validate: validateApiEnv,
     }),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<AppEnv, true>) => ({
+        throttlers: [
+          {
+            name: "default",
+            ttl: configService.get("RATE_LIMIT_GLOBAL_TTL_MS", { infer: true }),
+            limit: configService.get("RATE_LIMIT_GLOBAL_LIMIT", { infer: true }),
+          },
+        ],
+        storage: new RedisThrottlerStorage(configService),
+      }),
+    }),
     PrismaModule,
     AuditModule,
     AuthModule,
@@ -34,6 +52,12 @@ import { TestAccessModule } from "./modules/test-access/test-access.module";
     TestAccessModule,
     DownloadsModule,
     HealthModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ApiThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}

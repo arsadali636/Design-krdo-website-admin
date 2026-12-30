@@ -180,7 +180,7 @@ export function ProductPurchaseCta({
     return (
       <Link
         href="/login"
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-stone-800"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#153C32] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#102E26]"
       >
         <ShoppingBag className="h-4 w-4" aria-hidden="true" />
         Sign in to Buy Now ({formatInrFromPaise(pricePaise)})
@@ -307,7 +307,7 @@ export function ProductPurchaseCta({
         type="button"
         disabled={isBusy}
         onClick={() => void handleBuyNow()}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 px-5 py-3.5 text-sm font-medium text-white transition hover:bg-stone-800 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#153C32] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#102E26] disabled:opacity-60"
       >
         {stage === "creating_order" ? (
           <>

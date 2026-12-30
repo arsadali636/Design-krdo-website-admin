@@ -13,6 +13,7 @@ import {
   RequirePermissions,
   RequireRoles,
 } from "../auth/decorators/auth.decorators";
+import { RateLimitBucket } from "../security/rate-limit.decorators";
 import {
   ApproveTestAccessRequestDto,
   CreateTestAccessRequestDto,
@@ -27,6 +28,7 @@ export class TestAccessController {
   constructor(private readonly testAccessService: TestAccessService) {}
 
   @Post("test-access/requests")
+  @RateLimitBucket("sensitive")
   @RequirePermissions(PERMISSIONS.ORDERS_CREATE)
   @ApiOperation({
     summary:

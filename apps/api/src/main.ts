@@ -8,6 +8,7 @@ import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/filters/all-exceptions.filter";
 import { StructuredLoggerService } from "./common/logger/structured-logger.service";
+import { configureSecurityMiddleware } from "./config/security.config";
 
 async function bootstrap() {
   const logger = new StructuredLoggerService();
@@ -26,6 +27,7 @@ async function bootstrap() {
     .map((o) => o.trim())
     .filter(Boolean);
 
+  configureSecurityMiddleware(app, configService);
   app.use(cookieParser());
 
   app.enableCors({

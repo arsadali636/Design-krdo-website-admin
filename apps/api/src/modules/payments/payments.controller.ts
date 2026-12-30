@@ -13,6 +13,7 @@ import type { RawBodyRequest } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { type AuthenticatedUser, PERMISSIONS } from "@designkardo/shared-types";
 import type { Request } from "express";
+import { SkipThrottle } from "@nestjs/throttler";
 import {
   CurrentUser,
   Public,
@@ -20,6 +21,7 @@ import {
   SkipCsrfToken,
   SkipOriginCheck,
 } from "../auth/decorators/auth.decorators";
+import { RateLimitBucket } from "../security/rate-limit.decorators";
 import { VerifyPaymentDto } from "./dto/payments.dto";
 import { PaymentsService } from "./payments.service";
 
@@ -29,6 +31,7 @@ export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post("payments/orders/:orderId/initiate")
+  @RateLimitBucket("payment")
   @RequirePermissions(PERMISSIONS.ORDERS_CREATE)
   @ApiOperation({
     summary: "Initiate or resume Razorpay payment for a customer order",
@@ -41,6 +44,7 @@ export class PaymentsController {
   }
 
   @Post("payments/orders/:orderId/verify")
+  @RateLimitBucket("payment")
   @RequirePermissions(PERMISSIONS.ORDERS_CREATE)
   @ApiOperation({
     summary: "Verify Razorpay Checkout payment signature and settle order",
@@ -54,6 +58,7 @@ export class PaymentsController {
   }
 
   @Public()
+  @SkipThrottle()
   @SkipCsrfToken()
   @SkipOriginCheck()
   @HttpCode(HttpStatus.OK)

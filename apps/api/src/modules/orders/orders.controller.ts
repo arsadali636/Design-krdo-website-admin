@@ -12,6 +12,7 @@ import {
   CurrentUser,
   RequirePermissions,
 } from "../auth/decorators/auth.decorators";
+import { RateLimitBucket } from "../security/rate-limit.decorators";
 import { CreateOrderDto } from "./dto/orders.dto";
 import { OrdersService } from "./orders.service";
 
@@ -21,6 +22,7 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post("orders")
+  @RateLimitBucket("sensitive")
   @RequirePermissions(PERMISSIONS.ORDERS_CREATE)
   @ApiOperation({
     summary: "Create a customer order with server-verified pricing (no fake payment)",

@@ -92,7 +92,7 @@ export function LoginForm({ redirectTo = "/account" }: { redirectTo?: string }) 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-60"
+        className="min-h-[44px] w-full rounded-xl bg-[#153C32] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#102E26] disabled:opacity-60"
       >
         {isSubmitting ? "Signing in…" : "Sign In"}
       </button>

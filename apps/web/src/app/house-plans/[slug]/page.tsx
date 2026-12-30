@@ -140,180 +140,175 @@ export default async function ProductDetailPage({
         / <span className="text-stone-900">{product.title}</span>
       </nav>
 
-      {/* A. Product Hero Section */}
-      <div className="grid gap-10 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-7">
+      {/* A. Product Hero Section: Left Gallery + Right Sticky Purchase Card */}
+      <div className="grid items-start gap-10 lg:grid-cols-12">
+        <div className="min-w-0 space-y-10 lg:col-span-7">
           <ProductGallery
             title={product.title}
             primaryElevationUrl={product.primaryElevationUrl}
             publicGallery={product.publicGallery}
           />
+
+          {/* Architectural Overview */}
+          <section className="border-t border-[#E7EAE5] pt-8">
+            <h2 className="text-xl font-semibold text-[#202622]">
+              Architectural Overview
+            </h2>
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#737B75]">
+              {product.description}
+            </p>
+          </section>
         </div>
 
-        <div className="min-w-0 space-y-6 lg:col-span-5">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              {product.category && (
-                <span className="rounded bg-stone-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-stone-700">
-                  {product.category.name}
-                </span>
-              )}
-              {plotDimensionsLabel && (
-                <span className="rounded border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700">
-                  Plot: {plotDimensionsLabel}
-                </span>
-              )}
-            </div>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-[32px] sm:leading-tight">
-              {product.title}
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-stone-600">
-              {product.shortSummary}
-            </p>
-          </div>
-
-          <div className="border-y border-stone-200 py-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="text-3xl font-semibold tracking-tight text-stone-900">
-                {formatInrFromPaise(product.pricePaise)}
-              </span>
-              {totalDrawingsCount > 0 && (
-                <span className="text-xs font-medium text-stone-600">
-                  {totalDrawingsCount} verified drawing files
-                </span>
-              )}
-            </div>
-            <p className="mt-1.5 text-xs text-stone-500">
-              Complete digital architectural package · Authorized library downloads
-            </p>
-          </div>
-
-          {/* Verified Plot & Package Specifications */}
-          <dl className="grid grid-cols-2 gap-3 rounded-lg border border-stone-200 bg-white p-4 text-xs">
-            <Spec
-              label="Plot Dimensions"
-              value={plotDimensionsLabel ?? "—"}
-            />
-            <Spec
-              label="Plot Area"
-              value={product.plotAreaSqFt ? `${product.plotAreaSqFt} sq ft` : "—"}
-            />
-            <Spec
-              label="Built-Up Area"
-              value={
-                product.builtUpAreaSqFt ? `${product.builtUpAreaSqFt} sq ft` : "—"
-              }
-            />
-            <Spec label="Floors" value={product.floors ?? "—"} />
-            <Spec label="Bedrooms" value={product.bedrooms ?? "—"} />
-            <Spec label="Bathrooms" value={product.bathrooms ?? "—"} />
-            <Spec label="Facing" value={product.facing ?? "—"} />
-            <Spec
-              label="Vastu"
-              value={product.vastuCompliant ? "Vastu Compliant" : "Standard"}
-            />
-            {product.architecturalStyle && (
-              <Spec label="Style" value={product.architecturalStyle} />
-            )}
-          </dl>
-
-          <ProductPurchaseCta
-            productId={product.id}
-            productTitle={product.title}
-            primaryElevationUrl={product.primaryElevationUrl ?? null}
-            pricePaise={product.pricePaise}
-            inventoryAvailable={product.inventoryAvailable}
-          />
-
-          {/* D. Trust & Digital Delivery Summary */}
-          <div className="space-y-2.5 rounded-lg border border-stone-200 bg-stone-50/70 p-4 text-xs text-stone-700">
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck
-                className="mt-0.5 h-4 w-4 shrink-0 text-stone-800"
-                aria-hidden="true"
-              />
-              <p>
-                <strong>Secure Digital Downloads:</strong> Original PDF and CAD files are stored privately and delivered via time-limited authorized links in your account library.
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
+          <div className="space-y-5 rounded-2xl border border-[#E7EAE5] bg-white p-6 shadow-sm">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                {product.category && (
+                  <span className="rounded-md bg-[#EBF1EE] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#153C32]">
+                    {product.category.name}
+                  </span>
+                )}
+                {plotDimensionsLabel && (
+                  <span className="rounded-md border border-[#E7EAE5] bg-[#F7F8F5] px-2.5 py-1 text-[11px] font-medium text-[#202622]">
+                    Plot: {plotDimensionsLabel}
+                  </span>
+                )}
+              </div>
+              <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#202622] sm:text-3xl sm:leading-tight">
+                {product.title}
+              </h1>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#737B75]">
+                {product.shortSummary}
               </p>
             </div>
-            <div className="flex items-start gap-2.5">
-              <FileText
-                className="mt-0.5 h-4 w-4 shrink-0 text-stone-800"
-                aria-hidden="true"
-              />
-              <p>
-                <strong>Included Formats:</strong>{" "}
-                {availableFormats.length > 0
-                  ? availableFormats.join(", ")
-                  : "Digital architectural drawing files"}
-                .
+
+            <div className="border-y border-[#E7EAE5] py-4">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="text-3xl font-semibold tracking-tight text-[#153C32]">
+                  {formatInrFromPaise(product.pricePaise)}
+                </span>
+                {totalDrawingsCount > 0 && (
+                  <span className="text-xs font-medium text-[#737B75]">
+                    {totalDrawingsCount} verified drawing files
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs text-[#737B75]">
+                Complete digital architectural package · Authorized library downloads
               </p>
             </div>
-            <div className="flex items-start gap-2.5">
-              <Lock
-                className="mt-0.5 h-4 w-4 shrink-0 text-stone-800"
-                aria-hidden="true"
+
+            {/* Verified Plot & Package Specifications */}
+            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[#E7EAE5] bg-[#F7F8F5] p-4 text-xs">
+              <Spec
+                label="Plot Dimensions"
+                value={plotDimensionsLabel ?? "—"}
               />
-              <p>
-                <strong>Instant Verified Access:</strong> Pay securely via
-                Razorpay (UPI, Cards, NetBanking). Your private download library
-                unlocks automatically upon verified payment capture.
-              </p>
+              <Spec
+                label="Plot Area"
+                value={product.plotAreaSqFt ? `${product.plotAreaSqFt} sq ft` : "—"}
+              />
+              <Spec
+                label="Built-Up Area"
+                value={
+                  product.builtUpAreaSqFt ? `${product.builtUpAreaSqFt} sq ft` : "—"
+                }
+              />
+              <Spec label="Floors" value={product.floors ?? "—"} />
+              <Spec label="Bedrooms" value={product.bedrooms ?? "—"} />
+              <Spec label="Bathrooms" value={product.bathrooms ?? "—"} />
+              <Spec label="Facing" value={product.facing ?? "—"} />
+              <Spec
+                label="Vastu"
+                value={product.vastuCompliant ? "Vastu Compliant" : "Standard"}
+              />
+              {product.architecturalStyle && (
+                <Spec label="Style" value={product.architecturalStyle} />
+              )}
+            </dl>
+
+            <ProductPurchaseCta
+              productId={product.id}
+              productTitle={product.title}
+              primaryElevationUrl={product.primaryElevationUrl ?? null}
+              pricePaise={product.pricePaise}
+              inventoryAvailable={product.inventoryAvailable}
+            />
+
+            <a
+              href="#included-deliverables"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E7EAE5] bg-[#F7F8F5] px-4 py-2.5 text-xs font-semibold text-[#153C32] transition hover:border-[#8FA99A] hover:bg-white"
+            >
+              View Preview &amp; Included Deliverables ({totalDrawingsCount})
+            </a>
+
+            {/* Trust & Digital Delivery Summary */}
+            <div className="space-y-2.5 rounded-xl border border-[#E7EAE5] bg-[#F7F8F5] p-4 text-xs text-[#737B75]">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#153C32]"
+                  aria-hidden="true"
+                />
+                <p>
+                  <strong className="text-[#202622]">Secure Digital Downloads:</strong>{" "}
+                  Original PDF and CAD files are stored privately and delivered via
+                  time-limited authorized links.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <FileText
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#153C32]"
+                  aria-hidden="true"
+                />
+                <p>
+                  <strong className="text-[#202622]">Included Formats:</strong>{" "}
+                  {availableFormats.length > 0
+                    ? availableFormats.join(", ")
+                    : "Digital architectural drawing files"}
+                  .
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Lock
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#B99A62]"
+                  aria-hidden="true"
+                />
+                <p>
+                  <strong className="text-[#202622]">Instant Verified Access:</strong>{" "}
+                  Pay securely via Razorpay (UPI, Cards, NetBanking). Your private
+                  download library unlocks upon verified payment capture.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
 
-      {/* B. Product Information & Design Overview */}
-      <section className="mt-14 grid gap-8 border-t border-stone-200 pt-10 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-7">
-          <h2 className="text-xl font-semibold text-stone-900">
-            Architectural Overview
-          </h2>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-700">
-            {product.description}
-          </p>
-        </div>
-        <div className="rounded-lg border border-stone-200 bg-white p-6 lg:col-span-5">
-          <h3 className="text-sm font-semibold text-stone-900">
-            What Is Included in This Package
-          </h3>
-          <ul className="mt-4 space-y-2.5 text-xs text-stone-700">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-stone-800" aria-hidden="true" />
-              <span>
-                Public 3D exterior elevation preview and{" "}
-                {product.deliverableCategories.length} drawing categories
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-stone-800" aria-hidden="true" />
-              <span>
-                {totalDrawingsCount} verified architectural &amp; technical drawing files (
-                {availableFormats.length > 0 ? availableFormats.join(", ") : "PDF"})
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-stone-800" aria-hidden="true" />
-              <span>
-                Dedicated My Purchases download library organized by drawing category
-              </span>
-            </li>
-          </ul>
-        </div>
-      </section>
-
       {/* C. Drawing Deliverables */}
-      <section className="mt-14 border-t border-stone-200 pt-10">
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold text-stone-900">
-            Included Drawings &amp; Deliverables
-          </h2>
-          <p className="mt-1 text-sm text-stone-600">
-            Original PDF, structural, electrical, and RCP drawings remain locked until your entitlement or approved Test Access is active.
-          </p>
+      <section
+        id="included-deliverables"
+        className="mt-14 border-t border-[#E7EAE5] pt-10"
+      >
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B99A62]">
+              Package Contents
+            </p>
+            <h2 className="mt-1 text-xl font-semibold text-[#202622]">
+              Included Drawings &amp; Deliverables
+            </h2>
+            <p className="mt-1 text-sm text-[#737B75]">
+              Public previews are viewable anytime. Private PDF, structural,
+              electrical, and RCP drawings unlock automatically once your
+              entitlement or approved Test Access is active.
+            </p>
+          </div>
         </div>
-        <ProductDeliverablesList categories={product.deliverableCategories} />
+        <ProductDeliverablesList
+          categories={product.deliverableCategories}
+          productId={product.id}
+        />
       </section>
 
       {/* FAQs */}

@@ -9,6 +9,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     "",
     "/house-plans",
+    "/3d-elevations",
+    "/3d-walkthroughs",
+    "/3d-models",
+    "/cost-estimator",
     "/custom-design",
     "/about",
     "/contact",

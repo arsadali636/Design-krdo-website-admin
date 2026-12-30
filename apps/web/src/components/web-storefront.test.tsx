@@ -9,9 +9,11 @@ import { AccountPurchasesClient } from "@/components/account-purchases-client";
 import { AccountShell } from "@/components/account-shell";
 import { LoginForm } from "@/components/auth-login-form";
 import { RegisterForm } from "@/components/auth-register-form";
+import { ElevationImage } from "@/components/elevation-image";
 import { ProductCard } from "@/components/product-card";
 import { ProductDeliverablesList } from "@/components/product-deliverables-list";
 import { PurchasedLibraryClient } from "@/components/purchased-library-client";
+import { SiteHeader } from "@/components/site-header";
 import * as apiClient from "@/lib/api-client";
 import * as authContext from "@/lib/auth-context";
 
@@ -38,6 +40,14 @@ describe("DesignKardo Customer Website (apps/web)", () => {
   });
 
   it("enforces asset visibility rules in ProductDeliverablesList", () => {
+    vi.spyOn(authContext, "useWebAuth").mockReturnValue({
+      user: null,
+      isLoading: false,
+      logout: vi.fn(),
+      logoutAll: vi.fn(),
+      setSessionUser: vi.fn(),
+    });
+
     const categories: PublicDeliverableCategoryGroupDto[] = [
       {
         category: "EXTERIOR_3D",
@@ -98,7 +108,7 @@ describe("DesignKardo Customer Website (apps/web)", () => {
       },
     ];
 
-    render(<ProductDeliverablesList categories={categories} />);
+    renderWithQuery(<ProductDeliverablesList categories={categories} />);
 
     expect(screen.getByText("Public Preview")).toBeInTheDocument();
     expect(screen.getAllByText("Included after purchase")).toHaveLength(2);
@@ -325,5 +335,160 @@ describe("DesignKardo Customer Website (apps/web)", () => {
         "noopener,noreferrer",
       );
     });
+  });
+
+  it("renders the 6 primary navigation items, mobile menu toggle, and account links in SiteHeader", () => {
+    vi.spyOn(authContext, "useWebAuth").mockReturnValue({
+      user: {
+        id: "u1",
+        email: "cust@example.com",
+        name: "Arsad Khan",
+        role: "CUSTOMER",
+        permissions: ["purchases:read"],
+      },
+      isLoading: false,
+      logout: vi.fn(),
+      logoutAll: vi.fn(),
+      setSessionUser: vi.fn(),
+    });
+
+    render(<SiteHeader />);
+
+    for (const label of [
+      "Home",
+      "Floor Plan",
+      "3D Elevation",
+      "3D Walk Through",
+      "3D Models",
+      "Contact",
+    ]) {
+      expect(screen.getAllByRole("link", { name: label }).length).toBeGreaterThanOrEqual(1);
+    }
+
+    expect(screen.getAllByRole("link", { name: /My Purchases/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole("link", { name: /Arsad/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole("button", { name: /Sign out/i }).length).toBeGreaterThanOrEqual(1);
+
+    const menuBtn = screen.getByRole("button", { name: /Open menu/i });
+    fireEvent.click(menuBtn);
+    expect(screen.getByRole("button", { name: /Close menu/i })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+
+  it("shows authorized Download actions on ProductDeliverablesList only when backend entitlement is active", async () => {
+    vi.spyOn(authContext, "useWebAuth").mockReturnValue({
+      user: {
+        id: "u1",
+        email: "cust@example.com",
+        name: "Arsad",
+        role: "CUSTOMER",
+        permissions: ["purchases:read", "downloads:execute"],
+      },
+      isLoading: false,
+      logout: vi.fn(),
+      logoutAll: vi.fn(),
+      setSessionUser: vi.fn(),
+    });
+
+    vi.spyOn(apiClient.webApi.purchases, "getLibrary").mockResolvedValue({
+      entitlementId: "ent-1",
+      productId: "prod-1",
+      productSlug: "30x40-villa",
+      productTitle: "30x40 Modern Villa",
+      shortSummary: "Complete set",
+      grantedAt: new Date().toISOString(),
+      expiresAt: null,
+      deliverableCategories: [
+        {
+          category: "FLOOR_PLAN",
+          assets: [
+            {
+              id: "a-locked",
+              category: "FLOOR_PLAN",
+              title: "Ground Floor Plan",
+              description: null,
+              displayOrder: 1,
+              originalFileName: "gf.pdf",
+              fileExtension: "pdf",
+              mimeType: "application/pdf",
+              fileSizeBytes: "102400",
+              downloadAvailable: true,
+            },
+          ],
+        },
+      ],
+    });
+
+    const dlSpy = vi
+      .spyOn(apiClient.webApi.purchases, "requestDownload")
+      .mockResolvedValue({
+        assetId: "a-locked",
+        fileName: "gf.pdf",
+        downloadUrl: "http://localhost:9000/designkardo-private/gf.pdf?sig=1",
+        expiresAt: new Date().toISOString(),
+      });
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+
+    renderWithQuery(
+      <ProductDeliverablesList
+        productId="prod-1"
+        categories={[
+          {
+            category: "FLOOR_PLAN",
+            displayOrder: 1,
+            assets: [
+              {
+                id: "a-locked",
+                category: "FLOOR_PLAN",
+                title: "Ground Floor Plan",
+                description: null,
+                displayOrder: 1,
+                visibilityPolicy: "PURCHASE_ONLY",
+                isPrimaryElevation: false,
+                fileExtension: "pdf",
+                mimeType: "application/pdf",
+                fileSizeBytes: "102400",
+                isLocked: true,
+                previewUrl: null,
+                lockedThumbnailUrl: null,
+              },
+            ],
+          },
+        ]}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Active Entitlement Verified/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Download/i }));
+    await waitFor(() => {
+      expect(dlSpy).toHaveBeenCalledWith("prod-1", "a-locked");
+      expect(openSpy).toHaveBeenCalledWith(
+        "http://localhost:9000/designkardo-private/gf.pdf?sig=1",
+        "_blank",
+        "noopener,noreferrer",
+      );
+    });
+  });
+
+  it("renders architectural fallback in ElevationImage when src is missing or fails to load", () => {
+    const { rerender } = render(
+      <ElevationImage src={null} alt="Missing elevation" />,
+    );
+    expect(screen.getByText("3D Elevation Preview")).toBeInTheDocument();
+
+    rerender(
+      <ElevationImage
+        src="http://localhost:9000/broken.webp"
+        alt="Broken elevation"
+      />,
+    );
+    const img = screen.getByAltText("Broken elevation");
+    fireEvent.error(img);
+    expect(screen.getByText("3D Elevation Preview")).toBeInTheDocument();
   });
 });
