@@ -12,7 +12,13 @@ import type { Request, Response } from "express";
 import type Redis from "ioredis";
 import { describe, expect, it, vi } from "vitest";
 import { AuditService } from "../audit/audit.service";
+import { PaymentsController } from "../payments/payments.controller";
 import { PrismaService } from "../prisma/prisma.module";
+import {
+  IS_PUBLIC_KEY,
+  SKIP_CSRF_TOKEN_KEY,
+  SKIP_ORIGIN_CHECK_KEY,
+} from "./decorators/auth.decorators";
 import { AuthService } from "./auth.service";
 import { CsrfService } from "./csrf.service";
 import { CsrfGuard } from "./guards/csrf.guard";
@@ -279,5 +285,66 @@ describe("Auth Security: RBAC, CSRF, Origin, Throttling, Audit", () => {
     expect(auditMock.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: "USER_REGISTERED" }),
     );
+  });
+
+  it("allows webhook route with SkipOriginCheck + SkipCsrfToken while keeping normal endpoints protected", () => {
+    const csrfService = new CsrfService(createConfigMock());
+    const reflector = {
+      getAllAndOverride: vi.fn().mockImplementation((key: string) => {
+        if (key === SKIP_ORIGIN_CHECK_KEY || key === SKIP_CSRF_TOKEN_KEY) {
+          return true;
+        }
+        return false;
+      }),
+    } as unknown as Reflector;
+    const guard = new CsrfGuard(reflector, csrfService);
+
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: "POST",
+          originalUrl: "/api/v1/webhooks/payments/razorpay",
+          headers: {},
+          cookies: {},
+        }),
+      }),
+      getHandler: () => ({}),
+      getClass: () => ({}),
+    } as unknown as ExecutionContext;
+
+    expect(guard.canActivate(ctx)).toBe(true);
+
+    // Verify metadata is applied only to handleWebhook, not initiatePayment
+    expect(
+      Reflect.getMetadata(
+        SKIP_ORIGIN_CHECK_KEY,
+        PaymentsController.prototype.handleWebhook,
+      ),
+    ).toBe(true);
+    expect(
+      Reflect.getMetadata(
+        SKIP_CSRF_TOKEN_KEY,
+        PaymentsController.prototype.handleWebhook,
+      ),
+    ).toBe(true);
+    expect(
+      Reflect.getMetadata(
+        IS_PUBLIC_KEY,
+        PaymentsController.prototype.handleWebhook,
+      ),
+    ).toBe(true);
+
+    expect(
+      Reflect.getMetadata(
+        SKIP_ORIGIN_CHECK_KEY,
+        PaymentsController.prototype.initiatePayment,
+      ),
+    ).toBeUndefined();
+    expect(
+      Reflect.getMetadata(
+        SKIP_CSRF_TOKEN_KEY,
+        PaymentsController.prototype.initiatePayment,
+      ),
+    ).toBeUndefined();
   });
 });

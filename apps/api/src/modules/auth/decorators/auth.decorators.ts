@@ -16,6 +16,9 @@ export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 export const SKIP_CSRF_TOKEN_KEY = "skipCsrfToken";
 export const SkipCsrfToken = () => SetMetadata(SKIP_CSRF_TOKEN_KEY, true);
 
+export const SKIP_ORIGIN_CHECK_KEY = "skipOriginCheck";
+export const SkipOriginCheck = () => SetMetadata(SKIP_ORIGIN_CHECK_KEY, true);
+
 export const REQUIRED_ROLES_KEY = "requiredRoles";
 export const RequireRoles = (...roles: UserRoleType[]) =>
   SetMetadata(REQUIRED_ROLES_KEY, roles);

@@ -119,4 +119,78 @@ describe("S3CompatibleStorageProvider", () => {
       }),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it("signs download and upload URLs with STORAGE_PUBLIC_ENDPOINT when configured", async () => {
+    const values: Record<string, unknown> = {
+      STORAGE_PUBLIC_BUCKET: "designkardo-public",
+      STORAGE_PRIVATE_BUCKET: "designkardo-private",
+      STORAGE_SIGNED_URL_TTL_SECONDS: 60,
+      STORAGE_REGION: "auto",
+      STORAGE_ENDPOINT: "http://minio:9000",
+      STORAGE_PUBLIC_ENDPOINT: "http://localhost:9000",
+      STORAGE_FORCE_PATH_STYLE: true,
+      STORAGE_ACCESS_KEY_ID: "minioadmin",
+      STORAGE_SECRET_ACCESS_KEY: "minioadmin_dev_password",
+    };
+    const config = {
+      get: (key: string) => values[key],
+    } as unknown as ConfigService<AppEnv, true>;
+
+    const provider = new S3CompatibleStorageProvider(config);
+
+    const download = await provider.getPresignedDownloadUrl({
+      bucketType: "private",
+      key: "products/1/plan.pdf",
+      downloadFileName: "Floor Plan.pdf",
+    });
+    const downloadUrl = new URL(download.url);
+    expect(downloadUrl.origin).toBe("http://localhost:9000");
+    expect(downloadUrl.pathname).toBe("/designkardo-private/products/1/plan.pdf");
+    expect(downloadUrl.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
+    expect(downloadUrl.searchParams.get("X-Amz-Expires")).toBe("60");
+    expect(downloadUrl.searchParams.get("response-content-disposition")).toContain(
+      'attachment; filename="Floor Plan.pdf"',
+    );
+
+    const upload = await provider.getPresignedUploadUrl({
+      bucketType: "private",
+      key: "products/1/working-drawing.pdf",
+      contentType: "application/pdf",
+      contentLength: 4096,
+    });
+    const uploadUrl = new URL(upload.url);
+    expect(uploadUrl.origin).toBe("http://localhost:9000");
+    expect(uploadUrl.pathname).toBe(
+      "/designkardo-private/products/1/working-drawing.pdf",
+    );
+    expect(uploadUrl.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
+  });
+
+  it("uses STORAGE_ENDPOINT for presigned URLs when STORAGE_PUBLIC_ENDPOINT is omitted", async () => {
+    const values: Record<string, unknown> = {
+      STORAGE_PUBLIC_BUCKET: "designkardo-public",
+      STORAGE_PRIVATE_BUCKET: "designkardo-private",
+      STORAGE_SIGNED_URL_TTL_SECONDS: 60,
+      STORAGE_REGION: "auto",
+      STORAGE_ENDPOINT: "https://r2.example.cloudflarestorage.com",
+      STORAGE_PUBLIC_ENDPOINT: undefined,
+      STORAGE_FORCE_PATH_STYLE: true,
+      STORAGE_ACCESS_KEY_ID: "r2key",
+      STORAGE_SECRET_ACCESS_KEY: "r2secret",
+    };
+    const config = {
+      get: (key: string) => values[key],
+    } as unknown as ConfigService<AppEnv, true>;
+
+    const provider = new S3CompatibleStorageProvider(config);
+
+    const download = await provider.getPresignedDownloadUrl({
+      bucketType: "private",
+      key: "products/1/plan.pdf",
+      downloadFileName: "plan.pdf",
+    });
+    expect(new URL(download.url).origin).toBe(
+      "https://r2.example.cloudflarestorage.com",
+    );
+  });
 });

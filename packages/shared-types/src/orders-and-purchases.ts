@@ -9,6 +9,13 @@ export type OrderStatusType =
   | "REFUND_REQUESTED"
   | "REFUNDED";
 
+export type PaymentAttemptStatusType =
+  | "INITIATED"
+  | "AUTHORIZED"
+  | "CAPTURED"
+  | "FAILED"
+  | "REFUNDED";
+
 export type EntitlementStatusType = "ACTIVE" | "REVOKED" | "EXPIRED";
 
 export type EntitlementGrantSourceType =
@@ -39,6 +46,8 @@ export interface OrderSummaryDto {
   totalPaise: number;
   currency: string;
   createdAt: string;
+  latestPaymentStatus?: PaymentAttemptStatusType | null;
+  refundedAmountPaise?: number;
   items: OrderItemDto[];
 }
 
@@ -117,6 +126,45 @@ export interface CreatePaymentOrderResult {
   providerOrderId: string;
   amountPaise: number;
   currency: string;
+  keyId: string;
+}
+
+export interface VerifyCheckoutSignatureInput {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}
+
+export interface ProviderPaymentDetails {
+  id: string;
+  orderId: string | null;
+  amountPaise: number;
+  currency: string;
+  status: string;
+  method?: string | null;
+  errorDescription?: string | null;
+}
+
+export interface InitiatePaymentResponseDto {
+  orderId: string;
+  orderNumber: string;
+  paymentAttemptId: string;
+  provider: "RAZORPAY";
+  providerOrderId: string;
+  amountPaise: number;
+  currency: string;
+  keyId: string;
+  customerName: string;
+  customerEmail: string;
+}
+
+export interface VerifyPaymentResponseDto {
+  orderId: string;
+  orderNumber: string;
+  orderStatus: OrderStatusType;
+  paymentAttemptId: string;
+  paymentStatus: "INITIATED" | "AUTHORIZED" | "CAPTURED" | "FAILED" | "REFUNDED";
+  entitlementGranted: boolean;
 }
 
 export interface PaymentProvider {
@@ -125,6 +173,8 @@ export interface PaymentProvider {
     input: CreatePaymentOrderInput,
   ): Promise<CreatePaymentOrderResult>;
   verifyWebhookSignature(rawBody: string, signature: string): boolean;
+  verifyCheckoutSignature(input: VerifyCheckoutSignatureInput): boolean;
+  fetchPayment(paymentId: string): Promise<ProviderPaymentDetails>;
 }
 
 export interface CustomerTestAccessRequestDto {

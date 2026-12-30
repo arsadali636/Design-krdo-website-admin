@@ -3,13 +3,14 @@ import type {
   CreatePaymentOrderInput,
   CreatePaymentOrderResult,
   PaymentProvider,
+  ProviderPaymentDetails,
+  VerifyCheckoutSignatureInput,
 } from "@designkardo/shared-types";
 
 export const PAYMENT_PROVIDER = Symbol("PAYMENT_PROVIDER");
 
 /**
- * Phase A placeholder PaymentProvider.
- * Payment gateway integration (Razorpay) is deferred to Phase B.
+ * Fallback PaymentProvider used when Razorpay credentials are not configured.
  */
 @Injectable()
 export class UnavailablePaymentProvider implements PaymentProvider {
@@ -19,11 +20,21 @@ export class UnavailablePaymentProvider implements PaymentProvider {
     _input: CreatePaymentOrderInput,
   ): Promise<CreatePaymentOrderResult> {
     throw new ServiceUnavailableException(
-      "Payment gateway integration is not enabled in Phase A",
+      "Payment gateway integration is not configured",
     );
   }
 
   verifyWebhookSignature(_rawBody: string, _signature: string): boolean {
     return false;
+  }
+
+  verifyCheckoutSignature(_input: VerifyCheckoutSignatureInput): boolean {
+    return false;
+  }
+
+  async fetchPayment(_paymentId: string): Promise<ProviderPaymentDetails> {
+    throw new ServiceUnavailableException(
+      "Payment gateway integration is not configured",
+    );
   }
 }

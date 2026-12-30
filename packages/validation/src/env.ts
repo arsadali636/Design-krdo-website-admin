@@ -1,5 +1,22 @@
 import { z } from "zod";
 
+const optionalNonEmptyString = z
+  .string()
+  .optional()
+  .transform((v) => {
+    const trimmed = v?.trim();
+    return trimmed ? trimmed : undefined;
+  });
+
+const optionalUrl = z
+  .string()
+  .optional()
+  .transform((v) => {
+    const trimmed = v?.trim();
+    return trimmed ? trimmed : undefined;
+  })
+  .pipe(z.string().url().optional());
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -43,6 +60,7 @@ export const envSchema = z
 
     STORAGE_PROVIDER: z.enum(["s3"]).default("s3"),
     STORAGE_ENDPOINT: z.string().url().default("http://localhost:9000"),
+    STORAGE_PUBLIC_ENDPOINT: optionalUrl,
     STORAGE_REGION: z.string().min(1).default("auto"),
     STORAGE_FORCE_PATH_STYLE: z
       .enum(["true", "false"])
@@ -70,8 +88,36 @@ export const envSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((v) => v === "true"),
+
+    RAZORPAY_KEY_ID: optionalNonEmptyString,
+    RAZORPAY_KEY_SECRET: optionalNonEmptyString,
+    RAZORPAY_WEBHOOK_SECRET: optionalNonEmptyString,
+    RAZORPAY_WEBHOOK_LEASE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(10)
+      .max(3600)
+      .default(120),
   })
   .superRefine((data, ctx) => {
+    const razorpayKeys = [
+      ["RAZORPAY_KEY_ID", data.RAZORPAY_KEY_ID],
+      ["RAZORPAY_KEY_SECRET", data.RAZORPAY_KEY_SECRET],
+      ["RAZORPAY_WEBHOOK_SECRET", data.RAZORPAY_WEBHOOK_SECRET],
+    ] as const;
+    const anyRazorpayConfigured = razorpayKeys.some(([, value]) => Boolean(value));
+    if (anyRazorpayConfigured) {
+      for (const [key, value] of razorpayKeys) {
+        if (!value) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} is required when Razorpay is enabled`,
+          });
+        }
+      }
+    }
+
     if (data.NODE_ENV === "production") {
       if (
         data.SESSION_SECRET.length < 32 ||

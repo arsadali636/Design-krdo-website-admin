@@ -40,6 +40,10 @@ export class OrdersService {
     totalPaise: number;
     currency: string;
     createdAt: Date;
+    paymentAttempts?: Array<{
+      status: string;
+      refundedAmountPaise?: number;
+    }>;
     items: Array<{
       id: string;
       productId: string;
@@ -48,6 +52,7 @@ export class OrdersService {
       quantity: number;
     }>;
   }): OrderSummaryDto {
+    const latestAttempt = order.paymentAttempts?.[0];
     return {
       id: order.id,
       orderNumber: order.orderNumber,
@@ -57,6 +62,10 @@ export class OrdersService {
       totalPaise: order.totalPaise,
       currency: order.currency,
       createdAt: order.createdAt.toISOString(),
+      latestPaymentStatus:
+        (latestAttempt?.status as OrderSummaryDto["latestPaymentStatus"]) ??
+        null,
+      refundedAmountPaise: latestAttempt?.refundedAmountPaise ?? 0,
       items: order.items.map((item) => ({
         id: item.id,
         productId: item.productId,
@@ -170,7 +179,14 @@ export class OrdersService {
   async listCustomerOrders(userId: string): Promise<OrderSummaryDto[]> {
     const orders = await this.prisma.client.order.findMany({
       where: { userId },
-      include: { items: true },
+      include: {
+        items: true,
+        paymentAttempts: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { status: true, refundedAmountPaise: true },
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
     return orders.map((o) => this.toSummaryDto(o));
@@ -182,7 +198,14 @@ export class OrdersService {
   ): Promise<OrderSummaryDto> {
     const order = await this.prisma.client.order.findFirst({
       where: { id: orderId, userId },
-      include: { items: true },
+      include: {
+        items: true,
+        paymentAttempts: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { status: true, refundedAmountPaise: true },
+        },
+      },
     });
     if (!order) {
       throw new NotFoundException("Order not found");

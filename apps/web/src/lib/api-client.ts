@@ -2,6 +2,7 @@ import type {
   AuthMeResponse,
   CustomerTestAccessRequestDto,
   DownloadHistoryItemDto,
+  InitiatePaymentResponseDto,
   OrderSummaryDto,
   PaginatedResponse,
   PublicProductCategoryDto,
@@ -10,6 +11,8 @@ import type {
   PurchasedProductLibraryDto,
   PurchasedProductSummaryDto,
   SignedDownloadResponseDto,
+  VerifyCheckoutSignatureInput,
+  VerifyPaymentResponseDto,
 } from "@designkardo/shared-types";
 
 export const API_BASE_URL =
@@ -214,6 +217,21 @@ export const webApi = {
       }),
     listMine: () =>
       webApiRequest<OrderSummaryDto[]>("/orders", { cache: "no-store" }),
+  },
+  payments: {
+    initiate: (orderId: string) =>
+      webApiRequest<InitiatePaymentResponseDto>(
+        `/payments/orders/${encodeURIComponent(orderId)}/initiate`,
+        { method: "POST" },
+      ),
+    verify: (orderId: string, payload: VerifyCheckoutSignatureInput) =>
+      webApiRequest<VerifyPaymentResponseDto>(
+        `/payments/orders/${encodeURIComponent(orderId)}/verify`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      ),
   },
   purchases: {
     list: () =>

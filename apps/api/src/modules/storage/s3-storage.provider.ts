@@ -30,6 +30,7 @@ import { MAX_PRESIGNED_TTL_SECONDS, S3_CLIENT_TOKEN } from "./storage.constants"
 @Injectable()
 export class S3CompatibleStorageProvider implements StorageProvider {
   private readonly s3Client: S3Client;
+  private readonly signingS3Client: S3Client;
   private readonly publicBucket: string;
   private readonly privateBucket: string;
   private readonly defaultTtlSeconds: number;
@@ -49,23 +50,44 @@ export class S3CompatibleStorageProvider implements StorageProvider {
       MAX_PRESIGNED_TTL_SECONDS,
     );
 
+    const region = this.configService.get("STORAGE_REGION", { infer: true });
+    const endpoint = this.configService.get("STORAGE_ENDPOINT", {
+      infer: true,
+    });
+    const publicEndpoint = this.configService.get("STORAGE_PUBLIC_ENDPOINT", {
+      infer: true,
+    });
+    const forcePathStyle = this.configService.get("STORAGE_FORCE_PATH_STYLE", {
+      infer: true,
+    });
+    const credentials = {
+      accessKeyId: this.configService.get("STORAGE_ACCESS_KEY_ID", {
+        infer: true,
+      }),
+      secretAccessKey: this.configService.get("STORAGE_SECRET_ACCESS_KEY", {
+        infer: true,
+      }),
+    };
+
     this.s3Client =
       customClient ??
       new S3Client({
-        region: this.configService.get("STORAGE_REGION", { infer: true }),
-        endpoint: this.configService.get("STORAGE_ENDPOINT", { infer: true }),
-        forcePathStyle: this.configService.get("STORAGE_FORCE_PATH_STYLE", {
-          infer: true,
-        }),
-        credentials: {
-          accessKeyId: this.configService.get("STORAGE_ACCESS_KEY_ID", {
-            infer: true,
-          }),
-          secretAccessKey: this.configService.get("STORAGE_SECRET_ACCESS_KEY", {
-            infer: true,
-          }),
-        },
+        region,
+        endpoint,
+        forcePathStyle,
+        credentials,
       });
+
+    this.signingS3Client =
+      customClient ??
+      (publicEndpoint && publicEndpoint !== endpoint
+        ? new S3Client({
+            region,
+            endpoint: publicEndpoint,
+            forcePathStyle,
+            credentials,
+          })
+        : this.s3Client);
   }
 
   private resolveBucket(bucketType: StorageBucketType): string {
@@ -192,7 +214,9 @@ export class S3CompatibleStorageProvider implements StorageProvider {
       ContentLength: input.contentLength,
     });
 
-    const url = await getSignedUrl(this.s3Client, command, { expiresIn: ttl });
+    const url = await getSignedUrl(this.signingS3Client, command, {
+      expiresIn: ttl,
+    });
     return {
       url,
       key: input.key,
@@ -221,7 +245,9 @@ export class S3CompatibleStorageProvider implements StorageProvider {
       ResponseCacheControl: "no-store",
     });
 
-    const url = await getSignedUrl(this.s3Client, command, { expiresIn: ttl });
+    const url = await getSignedUrl(this.signingS3Client, command, {
+      expiresIn: ttl,
+    });
     return {
       url,
       expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),

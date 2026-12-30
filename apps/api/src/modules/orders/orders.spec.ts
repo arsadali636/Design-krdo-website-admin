@@ -1,10 +1,18 @@
-import { ConflictException, ServiceUnavailableException } from "@nestjs/common";
+import {
+  ConflictException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { EntitlementStatus, OrderStatus, ProductStatus } from "@designkardo/db";
 import type { AuthenticatedUser } from "@designkardo/shared-types";
+import type { AppEnv } from "@designkardo/validation";
+import type { Request } from "express";
 import { describe, expect, it, vi } from "vitest";
 import { AuditService } from "../audit/audit.service";
 import { UnavailablePaymentProvider } from "../payments/payment-provider";
 import { PaymentsController } from "../payments/payments.controller";
+import { PaymentsService } from "../payments/payments.service";
 import { PrismaService } from "../prisma/prisma.module";
 import { OrdersService } from "./orders.service";
 
@@ -162,31 +170,72 @@ describe("OrdersService & Payment Abstraction", () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it("payment initiation and webhooks explicitly report Phase A unavailability", async () => {
+  it("payment initiation and webhooks explicitly report unavailability when Razorpay is unconfigured", async () => {
+    const attemptUpdate = vi.fn().mockResolvedValue({});
+    const orderUpdate = vi.fn().mockResolvedValue({});
+    const tx = {
+      order: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: "ord-1",
+          orderNumber: "DK-1",
+          status: OrderStatus.CREATED,
+          totalPaise: 499900,
+          currency: "INR",
+          items: [{ productId: "prod-1" }],
+          paymentAttempts: [],
+        }),
+        update: orderUpdate,
+      },
+      entitlement: {
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+      paymentAttempt: {
+        create: vi.fn().mockResolvedValue({
+          id: "att-1",
+          orderId: "ord-1",
+          status: "INITIATED",
+          amountPaise: 499900,
+          currency: "INR",
+          providerOrderId: null,
+          createdAt: new Date(),
+        }),
+        update: attemptUpdate,
+      },
+    };
     const prismaMock = {
       client: {
-        order: {
-          findFirst: vi.fn().mockResolvedValue({
-            id: "ord-1",
-            orderNumber: "DK-1",
-            totalPaise: 499900,
-            currency: "INR",
-          }),
+        $transaction: vi.fn(async (cb) => cb(tx)),
+        paymentWebhookEvent: {
+          create: vi.fn().mockResolvedValue({ id: "wh-1" }),
         },
       },
     } as unknown as PrismaService;
 
-    const controller = new PaymentsController(
+    const configMock = {
+      get: vi.fn().mockReturnValue(undefined),
+    } as unknown as ConfigService<AppEnv, true>;
+
+    const paymentsService = new PaymentsService(
       new UnavailablePaymentProvider(),
       prismaMock,
+      { record: vi.fn() } as unknown as AuditService,
+      configMock,
     );
+    const controller = new PaymentsController(paymentsService);
 
     await expect(
       controller.initiatePayment("ord-1", CUSTOMER_ACTOR),
     ).rejects.toThrow(ServiceUnavailableException);
 
-    expect(() => controller.handleWebhook("razorpay")).toThrow(
-      ServiceUnavailableException,
-    );
+    await expect(
+      controller.handleWebhook(
+        "razorpay",
+        {
+          rawBody: Buffer.from("{}"),
+          body: {},
+        } as unknown as Request,
+        "invalid-sig",
+      ),
+    ).rejects.toThrow(UnauthorizedException);
   });
 });

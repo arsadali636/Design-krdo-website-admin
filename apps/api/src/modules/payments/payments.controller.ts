@@ -1,70 +1,79 @@
 import {
+  Body,
   Controller,
-  Inject,
-  NotFoundException,
+  Headers,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
-  ServiceUnavailableException,
+  Req,
 } from "@nestjs/common";
+import type { RawBodyRequest } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import {
-  type AuthenticatedUser,
-  type PaymentProvider,
-  PERMISSIONS,
-} from "@designkardo/shared-types";
+import { type AuthenticatedUser, PERMISSIONS } from "@designkardo/shared-types";
+import type { Request } from "express";
 import {
   CurrentUser,
   Public,
   RequirePermissions,
   SkipCsrfToken,
+  SkipOriginCheck,
 } from "../auth/decorators/auth.decorators";
-import { PrismaService } from "../prisma/prisma.module";
-import { PAYMENT_PROVIDER } from "./payment-provider";
+import { VerifyPaymentDto } from "./dto/payments.dto";
+import { PaymentsService } from "./payments.service";
 
 @ApiTags("payments")
 @Controller()
 export class PaymentsController {
-  constructor(
-    @Inject(PAYMENT_PROVIDER) private readonly paymentProvider: PaymentProvider,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post("payments/orders/:orderId/initiate")
   @RequirePermissions(PERMISSIONS.ORDERS_CREATE)
   @ApiOperation({
-    summary: "Initiate payment for an order (Deferred to Phase B / Razorpay)",
+    summary: "Initiate or resume Razorpay payment for a customer order",
   })
-  async initiatePayment(
+  initiatePayment(
     @Param("orderId", ParseUUIDPipe) orderId: string,
     @CurrentUser() actor: AuthenticatedUser,
   ) {
-    const order = await this.prisma.client.order.findFirst({
-      where: { id: orderId, userId: actor.userId },
-    });
-    if (!order) {
-      throw new NotFoundException("Order not found");
-    }
+    return this.paymentsService.initiatePayment(orderId, actor);
+  }
 
-    return this.paymentProvider.createPaymentOrder({
-      orderId: order.id,
-      orderNumber: order.orderNumber,
-      amountPaise: order.totalPaise,
-      currency: order.currency,
-      customerEmail: actor.email,
-      customerName: actor.name,
-    });
+  @Post("payments/orders/:orderId/verify")
+  @RequirePermissions(PERMISSIONS.ORDERS_CREATE)
+  @ApiOperation({
+    summary: "Verify Razorpay Checkout payment signature and settle order",
+  })
+  verifyPayment(
+    @Param("orderId", ParseUUIDPipe) orderId: string,
+    @Body() dto: VerifyPaymentDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.paymentsService.verifyCheckoutPayment(orderId, dto, actor);
   }
 
   @Public()
   @SkipCsrfToken()
+  @SkipOriginCheck()
+  @HttpCode(HttpStatus.OK)
   @Post("webhooks/payments/:provider")
   @ApiOperation({
-    summary: "Payment provider webhook receiver (Deferred to Phase B)",
+    summary: "Signature-verified payment provider webhook receiver",
   })
-  handleWebhook(@Param("provider") _provider: string) {
-    throw new ServiceUnavailableException(
-      "Payment webhook processing is deferred to Phase B",
-    );
+  handleWebhook(
+    @Param("provider") provider: string,
+    @Req() req: RawBodyRequest<Request>,
+    @Headers("x-razorpay-signature") signature?: string,
+    @Headers("x-razorpay-event-id") eventIdHeader?: string,
+  ) {
+    const rawBody = req.rawBody ? req.rawBody.toString("utf8") : undefined;
+    return this.paymentsService.handleWebhook({
+      provider,
+      rawBody,
+      signature,
+      payload: (req.body ?? {}) as Record<string, unknown>,
+      eventIdHeader,
+    });
   }
 }

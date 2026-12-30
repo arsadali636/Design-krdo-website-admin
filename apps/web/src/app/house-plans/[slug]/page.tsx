@@ -219,6 +219,8 @@ export default async function ProductDetailPage({
 
           <ProductPurchaseCta
             productId={product.id}
+            productTitle={product.title}
+            primaryElevationUrl={product.primaryElevationUrl ?? null}
             pricePaise={product.pricePaise}
             inventoryAvailable={product.inventoryAvailable}
           />
@@ -253,7 +255,9 @@ export default async function ProductDetailPage({
                 aria-hidden="true"
               />
               <p>
-                <strong>Payment &amp; Test Access:</strong> Online Razorpay payments are coming soon. After creating an order, you can request non-production Test Access for admin approval.
+                <strong>Instant Verified Access:</strong> Pay securely via
+                Razorpay (UPI, Cards, NetBanking). Your private download library
+                unlocks automatically upon verified payment capture.
               </p>
             </div>
           </div>

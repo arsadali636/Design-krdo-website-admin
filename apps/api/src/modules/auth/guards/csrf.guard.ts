@@ -2,7 +2,10 @@ import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Request } from "express";
 import { CsrfService } from "../csrf.service";
-import { SKIP_CSRF_TOKEN_KEY } from "../decorators/auth.decorators";
+import {
+  SKIP_CSRF_TOKEN_KEY,
+  SKIP_ORIGIN_CHECK_KEY,
+} from "../decorators/auth.decorators";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -19,10 +22,17 @@ export class CsrfGuard implements CanActivate {
       return true;
     }
 
-    // Always validate Origin on state-changing requests (stricter admin origin for /admin routes)
-    const isAdminRoute =
-      req.originalUrl?.includes("/admin") || req.path?.includes("/admin");
-    this.csrfService.validateOrigin(req, isAdminRoute);
+    const skipOriginCheck = this.reflector.getAllAndOverride<boolean>(
+      SKIP_ORIGIN_CHECK_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+
+    if (!skipOriginCheck) {
+      // Always validate Origin on state-changing requests (stricter admin origin for /admin routes)
+      const isAdminRoute =
+        req.originalUrl?.includes("/admin") || req.path?.includes("/admin");
+      this.csrfService.validateOrigin(req, isAdminRoute);
+    }
 
     const skipCsrfToken = this.reflector.getAllAndOverride<boolean>(
       SKIP_CSRF_TOKEN_KEY,
