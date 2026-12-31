@@ -115,6 +115,24 @@ export default function EditProductPage() {
         </div>
       )}
 
+      {serverError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+        >
+          <span>{serverError}</span>
+          {serverError.toLowerCase().includes("elevation") && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("assets")}
+              className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
+            >
+              Go to Assets &amp; Deliverables →
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex gap-2 border-b border-stone-200">
         <button
           type="button"
@@ -153,7 +171,7 @@ export default function EditProductPage() {
           initialProduct={product}
           onSubmitValues={handleUpdate}
           submitLabel="Save Changes"
-          serverError={serverError}
+          serverError={null}
         />
       ) : (
         <AssetManager productId={product.id} />

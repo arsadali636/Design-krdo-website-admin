@@ -328,4 +328,110 @@ describe("AssetsService", () => {
       }),
     );
   });
+
+  it("promotes EXTERIOR_3D asset to approved PUBLIC_PREVIEW and enqueues preview generation on setPrimaryElevation", async () => {
+    const updateMock = vi.fn(async ({ data }) => ({
+      id: "asset-elev-1",
+      productId: "prod-1",
+      category: AssetCategory.EXTERIOR_3D,
+      uploadStatus: AssetUploadStatus.READY,
+      privateStorageKey: "products/prod-1/originals/elev.jpg",
+      publicPreviewKey: null,
+      fileSizeBytes: BigInt(100000),
+      ...data,
+    }));
+    const prismaMock = {
+      client: {
+        productAsset: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: "asset-elev-1",
+            productId: "prod-1",
+            category: AssetCategory.EXTERIOR_3D,
+            uploadStatus: AssetUploadStatus.READY,
+            visibilityPolicy: AssetVisibilityPolicy.PURCHASE_ONLY,
+            privateStorageKey: "products/prod-1/originals/elev.jpg",
+            publicPreviewKey: null,
+          }),
+        },
+        $transaction: vi.fn(async (cb: any) =>
+          cb({
+            productAsset: {
+              updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+              update: updateMock,
+            },
+          }),
+        ),
+      },
+    } as unknown as PrismaService;
+
+    const enqueueMock = vi.fn().mockResolvedValue(undefined);
+    const service = new AssetsService(
+      prismaMock,
+      {} as StorageProvider,
+      { enqueueVerifyAndProcess: enqueueMock } as unknown as AssetQueueService,
+      { record: vi.fn() } as unknown as AuditService,
+    );
+
+    const res = await service.setPrimaryElevation(
+      "prod-1",
+      "asset-elev-1",
+      ADMIN_ACTOR,
+    );
+
+    expect(res.isPrimaryElevation).toBe(true);
+    expect(updateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          isPrimaryElevation: true,
+          visibilityPolicy: AssetVisibilityPolicy.PUBLIC_PREVIEW,
+          isApprovedForPublic: true,
+        },
+      }),
+    );
+    expect(enqueueMock).toHaveBeenCalledWith({
+      assetId: "asset-elev-1",
+      productId: "prod-1",
+      privateStorageKey: "products/prod-1/originals/elev.jpg",
+    });
+  });
+
+  it("allows deleting non-primary PUBLIC_PREVIEW assets without download logs even if product has paid orders", async () => {
+    const deleteDbMock = vi.fn().mockResolvedValue({ id: "asset-pub-extra" });
+    const deleteObjectMock = vi.fn().mockResolvedValue(undefined);
+    const prismaMock = {
+      client: {
+        productAsset: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: "asset-pub-extra",
+            productId: "prod-1",
+            isPrimaryElevation: false,
+            visibilityPolicy: AssetVisibilityPolicy.PUBLIC_PREVIEW,
+            privateStorageKey: "products/prod-1/originals/extra.jpg",
+            publicPreviewKey: "products/prod-1/previews/extra.webp",
+            lockedThumbnailKey: null,
+          }),
+          delete: deleteDbMock,
+        },
+        downloadLog: { count: vi.fn().mockResolvedValue(0) },
+        orderItem: { count: vi.fn().mockResolvedValue(2) },
+      },
+    } as unknown as PrismaService;
+
+    const service = new AssetsService(
+      prismaMock,
+      { deleteObject: deleteObjectMock } as unknown as StorageProvider,
+      {} as AssetQueueService,
+      { record: vi.fn() } as unknown as AuditService,
+    );
+
+    const res = await service.deleteAsset(
+      "prod-1",
+      "asset-pub-extra",
+      ADMIN_ACTOR,
+    );
+
+    expect(res).toEqual({ deleted: true, assetId: "asset-pub-extra" });
+    expect(deleteDbMock).toHaveBeenCalledWith({ where: { id: "asset-pub-extra" } });
+    expect(deleteObjectMock).toHaveBeenCalledTimes(2);
+  });
 });

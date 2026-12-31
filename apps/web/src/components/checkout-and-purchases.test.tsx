@@ -516,4 +516,45 @@ describe("Phase 3: Website Razorpay Checkout & Account Purchases UI", () => {
       screen.getByRole("button", { name: "Retry Payment" }),
     ).toBeInTheDocument();
   });
+
+  it("10. keeps Razorpay Checkout open after payment.failed so in-modal retry succeeds", async () => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    document.body.appendChild(script);
+
+    let capturedOptions: any;
+    let failedHandler: ((e: any) => void) | undefined;
+    (window as any).Razorpay = class {
+      constructor(opts: any) {
+        capturedOptions = opts;
+      }
+      on(event: string, fn: (e: any) => void) {
+        if (event === "payment.failed") failedHandler = fn;
+      }
+      open() {
+        // Simulate failed card attempt, then successful retry inside the same modal
+        failedHandler?.({ error: { description: "International cards not supported" } });
+        capturedOptions.handler({
+          razorpay_order_id: "order_rzp_1",
+          razorpay_payment_id: "pay_rzp_retry_ok",
+          razorpay_signature: "sig_retry_ok",
+        });
+      }
+    };
+
+    const outcome = await razorpayCheckout.openRazorpayCheckout({
+      initiation: INITIATE_FIXTURE,
+      description: "Retry Test",
+    });
+
+    expect(outcome).toEqual({
+      status: "completed",
+      razorpayOrderId: "order_rzp_1",
+      razorpayPaymentId: "pay_rzp_retry_ok",
+      razorpaySignature: "sig_retry_ok",
+    });
+
+    delete (window as any).Razorpay;
+    script.remove();
+  });
 });

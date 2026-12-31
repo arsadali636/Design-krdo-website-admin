@@ -44,7 +44,7 @@ export function AssetManager({ productId }: { productId: string }) {
   const [selectedCategory, setSelectedCategory] =
     useState<AssetCategoryType>("EXTERIOR_3D");
   const [selectedPolicy, setSelectedPolicy] =
-    useState<AssetVisibilityPolicyType>("PURCHASE_ONLY");
+    useState<AssetVisibilityPolicyType>("PUBLIC_PREVIEW");
   const [isDragging, setIsDragging] = useState(false);
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -57,6 +57,9 @@ export function AssetManager({ productId }: { productId: string }) {
   const refreshAssets = useCallback(() => {
     void queryClient.invalidateQueries({
       queryKey: ["admin", "products", productId, "assets"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["admin", "products", productId],
     });
   }, [queryClient, productId]);
 
@@ -147,12 +150,6 @@ export function AssetManager({ productId }: { productId: string }) {
 
   return (
     <div className="space-y-6">
-      {actionError && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {actionError}
-        </div>
-      )}
-
       {/* Upload Dropzone */}
       <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -163,7 +160,15 @@ export function AssetManager({ productId }: { productId: string }) {
             <select
               id="upload-cat"
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value as AssetCategoryType)}
+              onChange={(e) => {
+                const nextCategory = e.target.value as AssetCategoryType;
+                setSelectedCategory(nextCategory);
+                setSelectedPolicy(
+                  nextCategory === "EXTERIOR_3D"
+                    ? "PUBLIC_PREVIEW"
+                    : "PURCHASE_ONLY",
+                );
+              }}
               className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
               {ALL_ASSET_CATEGORIES.map((cat) => (
@@ -278,6 +283,14 @@ export function AssetManager({ productId }: { productId: string }) {
 
       {/* Asset List */}
       <section className="rounded-xl border border-stone-200 bg-white p-6">
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {actionError}
+          </div>
+        )}
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-semibold text-stone-900">
             Product Assets ({assets.length})
@@ -333,11 +346,17 @@ export function AssetManager({ productId }: { productId: string }) {
                     adminApi.assets.setPrimaryElevation(productId, asset.id),
                   )
                 }
-                onDelete={() =>
-                  assetMutation.mutate(() =>
-                    adminApi.assets.delete(productId, asset.id),
-                  )
-                }
+                onDelete={() => {
+                  if (
+                    window.confirm(
+                      `Delete "${asset.title}"? This removes the file from storage.`,
+                    )
+                  ) {
+                    assetMutation.mutate(() =>
+                      adminApi.assets.delete(productId, asset.id),
+                    );
+                  }
+                }}
               />
             ))}
           </div>

@@ -124,6 +124,7 @@ export async function openRazorpayCheckout(params: {
 
   return new Promise<RazorpayCheckoutOutcome>((resolve) => {
     let settled = false;
+    let lastFailureReason: string | null = null;
 
     const rzp = new RazorpayCtor({
       key: params.initiation.keyId,
@@ -141,13 +142,17 @@ export async function openRazorpayCheckout(params: {
         orderNumber: params.initiation.orderNumber,
       },
       theme: {
-        color: "#1c1917",
+        color: "#153C32",
       },
       modal: {
         ondismiss: () => {
           if (!settled) {
             settled = true;
-            resolve({ status: "cancelled" });
+            if (lastFailureReason) {
+              resolve({ status: "failed", reason: lastFailureReason });
+            } else {
+              resolve({ status: "cancelled" });
+            }
           }
         },
       },
@@ -164,17 +169,13 @@ export async function openRazorpayCheckout(params: {
       },
     });
 
+    // Razorpay keeps the Checkout modal open after payment.failed so the customer
+    // can retry with another card/UPI; only record the reason until handler or ondismiss fires.
     rzp.on("payment.failed", (failure) => {
-      if (!settled) {
-        settled = true;
-        resolve({
-          status: "failed",
-          reason:
-            failure.error?.description ||
-            failure.error?.reason ||
-            "Payment failed in Razorpay Checkout",
-        });
-      }
+      lastFailureReason =
+        failure.error?.description ||
+        failure.error?.reason ||
+        "Payment failed in Razorpay Checkout";
     });
 
     rzp.open();

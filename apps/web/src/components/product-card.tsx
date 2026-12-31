@@ -9,13 +9,13 @@ export function ProductCard({ product }: { product: PublicProductSummaryDto }) {
     <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E7EAE5] bg-white transition duration-200 hover:border-[#8FA99A] hover:shadow-md">
       <Link
         href={`/house-plans/${product.slug}`}
-        className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#F7F8F5]"
+        className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-[#F7F8F5]"
       >
         <ElevationImage
           src={product.primaryElevationUrl}
           alt={`${product.title} 3D Exterior Elevation`}
           loading="lazy"
-          className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02]"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
         />
         {product.vastuCompliant && (
           <span className="absolute left-3 top-3 rounded-md border border-[#E7EAE5] bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#153C32] shadow-sm">

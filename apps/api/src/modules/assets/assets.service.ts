@@ -285,6 +285,18 @@ export class AssetsService {
       },
     });
 
+    if (
+      dto.visibilityPolicy === AssetVisibilityPolicy.PUBLIC_PREVIEW &&
+      updated.uploadStatus === AssetUploadStatus.READY &&
+      !updated.publicPreviewKey
+    ) {
+      await this.assetQueue.enqueueVerifyAndProcess({
+        assetId: updated.id,
+        productId,
+        privateStorageKey: updated.privateStorageKey,
+      });
+    }
+
     await this.audit.record({
       actorUserId: actor.userId,
       actorRole: actor.role,
@@ -411,11 +423,23 @@ export class AssetsService {
         });
         return tx.productAsset.update({
           where: { id: asset.id },
-          data: { isPrimaryElevation: true },
+          data: {
+            isPrimaryElevation: true,
+            visibilityPolicy: AssetVisibilityPolicy.PUBLIC_PREVIEW,
+            isApprovedForPublic: true,
+          },
         });
       },
       { isolationLevel: "Serializable" },
     );
+
+    if (!updated.publicPreviewKey) {
+      await this.assetQueue.enqueueVerifyAndProcess({
+        assetId: updated.id,
+        productId,
+        privateStorageKey: updated.privateStorageKey,
+      });
+    }
 
     await this.audit.record({
       actorUserId: actor.userId,
@@ -464,13 +488,38 @@ export class AssetsService {
   ) {
     const asset = await this.findAssetOrThrow(productId, assetId);
 
-    const [downloadCount, orderItemCount] = await Promise.all([
+    if (asset.isPrimaryElevation) {
+      const product = await this.prisma.client.product.findUnique({
+        where: { id: productId },
+        select: { status: true },
+      });
+      if (product?.status === "PUBLISHED") {
+        throw new BadRequestException(
+          "Cannot delete the primary elevation of a published product; select another primary elevation first",
+        );
+      }
+    }
+
+    const [downloadCount, paidOrderItemCount] = await Promise.all([
       this.prisma.client.downloadLog.count({ where: { assetId: asset.id } }),
-      this.prisma.client.orderItem.count({ where: { productId } }),
+      this.prisma.client.orderItem.count({
+        where: {
+          productId,
+          order: { status: "PAID" },
+        },
+      }),
     ]);
-    if (downloadCount > 0 || orderItemCount > 0) {
+    if (downloadCount > 0) {
       throw new BadRequestException(
-        "Cannot delete asset with existing purchase or download history; reject or archive instead",
+        "Cannot delete asset with existing download history; reject or archive instead",
+      );
+    }
+    if (
+      paidOrderItemCount > 0 &&
+      asset.visibilityPolicy !== AssetVisibilityPolicy.PUBLIC_PREVIEW
+    ) {
+      throw new BadRequestException(
+        "Cannot delete a paid deliverable on a product with completed purchases; reject or archive instead",
       );
     }
 
